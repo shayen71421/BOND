@@ -68,3 +68,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/investigations/username \
 ## Safety
 
 BOND AI only analyzes publicly available information. The codebase must not include offensive actions, account access, private-system scraping, exploit execution, or credential collection.
+
+## Roadmap
+
+See [docs/roadmap.md](docs/roadmap.md) for the remaining build phases.
