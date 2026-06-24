@@ -30,3 +30,15 @@ Response includes:
 - `graph`
 - `reasoning`
 - `report`
+
+## List Investigations
+
+`GET /api/v1/investigations?limit=20&offset=0`
+
+Returns saved investigation summaries.
+
+## Get Investigation
+
+`GET /api/v1/investigations/{investigation_id}`
+
+Returns the persisted full investigation response.

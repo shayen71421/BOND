@@ -2,7 +2,7 @@
 
 Behavioral OSINT and network discovery platform.
 
-This repository is being built phase by phase. Phase 1 implements a safe, public-source username investigation backend with evidence provenance, timeline generation, relationship graph output, and a Groq-only reasoning layer.
+This repository is being built phase by phase. Phase 2 adds PostgreSQL persistence and migrations to the safe, public-source username investigation backend.
 
 ## Phase 1 Scope
 
@@ -13,10 +13,16 @@ This repository is being built phase by phase. Phase 1 implements a safe, public
 - AI reasoning layer using Groq only, configured from environment variables.
 - Unit and API tests.
 
-Out of scope for Phase 1:
+## Phase 2 Scope
+
+- SQLAlchemy persistence for investigations, entities, evidence, relationships, and timeline events.
+- Alembic migration for the initial investigation schema.
+- Retrieval endpoints for saved investigations.
+- Paginated investigation listing.
+
+Out of scope for Phase 2:
 
 - Frontend UI.
-- PostgreSQL persistence.
 - PDF export.
 - Automated scraping of private or authenticated systems.
 - Intrusion, exploitation, credential collection, or offensive functionality.
@@ -30,6 +36,8 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements-dev.txt
 cp .env.example .env
+docker compose up -d postgres
+alembic upgrade head
 pytest backend/tests
 uvicorn app.main:app --reload --app-dir backend
 ```
@@ -46,6 +54,8 @@ Production AI reasoning must use Groq only.
 
 - `GET /health`
 - `POST /api/v1/investigations/username`
+- `GET /api/v1/investigations`
+- `GET /api/v1/investigations/{investigation_id}`
 
 Example:
 

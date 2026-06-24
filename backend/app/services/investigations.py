@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from app.core.config import Settings
+from app.db.repository import InvestigationRepository
 from app.models import (
     Confidence,
     Entity,
@@ -11,6 +12,7 @@ from app.models import (
     InvestigationGraph,
     InvestigationReport,
     InvestigationResult,
+    InvestigationSummary,
     Relationship,
     RelationshipType,
     TimelineEvent,
@@ -26,10 +28,12 @@ class InvestigationService:
         settings: Settings,
         collector: PublicProfileCollector | None = None,
         reasoning_engine: ReasoningEngine | None = None,
+        repository: InvestigationRepository | None = None,
     ) -> None:
         self.settings = settings
         self.collector = collector or PublicProfileCollector()
         self.reasoning_engine = reasoning_engine or ReasoningEngine(settings)
+        self.repository = repository
 
     async def investigate_username(self, username: str) -> InvestigationResult:
         started_at = datetime.now(timezone.utc)
@@ -65,7 +69,7 @@ class InvestigationService:
         reasoning = await self.reasoning_engine.analyze(evidence)
         report = self._report(username, entities, evidence, relationships, timeline, reasoning)
 
-        return InvestigationResult(
+        result = InvestigationResult(
             subject=username,
             subject_type=EntityType.USERNAME,
             started_at=started_at,
@@ -78,6 +82,19 @@ class InvestigationService:
             reasoning=reasoning,
             report=report,
         )
+        if self.repository is not None:
+            self.repository.save(result)
+        return result
+
+    def get_investigation(self, investigation_id) -> InvestigationResult | None:
+        if self.repository is None:
+            return None
+        return self.repository.get(investigation_id)
+
+    def list_investigations(self, limit: int, offset: int) -> list[InvestigationSummary]:
+        if self.repository is None:
+            return []
+        return self.repository.list(limit=limit, offset=offset)
 
     def _timeline(self, username: str, evidence: list[Evidence]) -> list[TimelineEvent]:
         events = [

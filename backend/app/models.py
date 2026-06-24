@@ -124,6 +124,15 @@ class InvestigationResult(BaseModel):
     report: InvestigationReport
 
 
+class InvestigationSummary(BaseModel):
+    id: UUID
+    subject: str
+    subject_type: EntityType
+    started_at: datetime
+    completed_at: datetime | None = None
+    evidence_count: int = 0
+
+
 class UsernameInvestigationRequest(BaseModel):
     username: str = Field(min_length=1, max_length=64)
 

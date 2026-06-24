@@ -19,6 +19,8 @@ pytest backend/tests --cov=backend/app --cov-report=term-missing
 ## Run API
 
 ```bash
+docker compose up -d postgres
+alembic upgrade head
 uvicorn app.main:app --reload --app-dir backend
 ```
 
@@ -34,3 +36,10 @@ GROQ_MODEL=llama-3.3-70b-versatile
 ```
 
 No API keys should be committed.
+
+## Migrations
+
+```bash
+alembic upgrade head
+alembic downgrade -1
+```

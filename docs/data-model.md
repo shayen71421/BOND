@@ -1,6 +1,6 @@
 # Data Model
 
-Phase 1 uses Pydantic response models. PostgreSQL persistence will be introduced in a later phase.
+Phase 2 persists investigations with SQLAlchemy models and Alembic migrations. Pydantic models remain the API contract.
 
 ## Entities
 
@@ -53,3 +53,13 @@ Every evidence record stores:
 - `verification_status`
 - `summary`
 - `raw`
+
+## Tables
+
+- `investigations`
+- `evidence`
+- `entities`
+- `relationships`
+- `timeline_events`
+
+The `investigations.result` JSON column stores the complete API response for stable report retrieval. Normalized child tables support later filtering, graph queries, and evidence search.

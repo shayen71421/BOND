@@ -1,6 +1,6 @@
 # Architecture
 
-## Phase 1
+## Phase 2
 
 ```text
 Client
@@ -16,8 +16,12 @@ FastAPI /api/v1
         |     +-- public profile URL checks only
         |
         +-- ReasoningEngine
-              +-- Groq API when GROQ_API_KEY is present
-              +-- deterministic local fallback for development/tests
+        |     +-- Groq API when GROQ_API_KEY is present
+        |     +-- deterministic local fallback for development/tests
+        |
+        +-- InvestigationRepository
+              +-- PostgreSQL via SQLAlchemy
+              +-- Alembic-managed schema
 ```
 
 ## Data Flow
@@ -31,6 +35,7 @@ Subject input
   -> timeline
   -> graph
   -> reasoning
+  -> persisted investigation
   -> report response
 ```
 
@@ -40,8 +45,7 @@ Collectors may only query public, unauthenticated resources. They must not perfo
 
 ## Future Phases
 
-1. PostgreSQL persistence and migrations.
-2. Domain, email, and IP collectors.
-3. Next.js analyst workspace with React Flow graph view.
-4. PDF report export.
-5. Redis-backed caching and distributed rate limiting.
+1. Domain, email, and IP collectors.
+2. Next.js analyst workspace with React Flow graph view.
+3. PDF report export.
+4. Redis-backed caching and distributed rate limiting.
