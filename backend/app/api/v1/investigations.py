@@ -8,7 +8,14 @@ from app.core.config import get_settings
 from app.core.security import rate_limit
 from app.db.repository import InvestigationRepository
 from app.db.session import get_session
-from app.models import InvestigationResult, InvestigationSummary, UsernameInvestigationRequest
+from app.models import (
+    DomainInvestigationRequest,
+    EmailInvestigationRequest,
+    IPInvestigationRequest,
+    InvestigationResult,
+    InvestigationSummary,
+    UsernameInvestigationRequest,
+)
 from app.services.investigations import InvestigationService
 
 router = APIRouter(prefix="/investigations", tags=["investigations"], dependencies=[Depends(rate_limit)])
@@ -39,6 +46,33 @@ async def investigate_username(
     service: InvestigationService = Depends(get_investigation_service),
 ) -> InvestigationResult:
     return await service.investigate_username(payload.username)
+
+
+@router.post("/domain", response_model=InvestigationResult)
+async def investigate_domain(
+    request: Request,
+    payload: DomainInvestigationRequest,
+    service: InvestigationService = Depends(get_investigation_service),
+) -> InvestigationResult:
+    return await service.investigate_domain(payload.domain)
+
+
+@router.post("/email", response_model=InvestigationResult)
+async def investigate_email(
+    request: Request,
+    payload: EmailInvestigationRequest,
+    service: InvestigationService = Depends(get_investigation_service),
+) -> InvestigationResult:
+    return await service.investigate_email(payload.email)
+
+
+@router.post("/ip", response_model=InvestigationResult)
+async def investigate_ip(
+    request: Request,
+    payload: IPInvestigationRequest,
+    service: InvestigationService = Depends(get_investigation_service),
+) -> InvestigationResult:
+    return await service.investigate_ip(payload.ip)
 
 
 @router.get("", response_model=list[InvestigationSummary])

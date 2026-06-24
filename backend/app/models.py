@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 from enum import StrEnum
+from ipaddress import ip_address
 from typing import Any
+from urllib.parse import urlparse
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, HttpUrl, field_validator
@@ -8,6 +10,12 @@ from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 class EntityType(StrEnum):
     USERNAME = "Username"
+    EMAIL = "Email"
+    DOMAIN = "Domain"
+    IP_ADDRESS = "IP Address"
+    HOSTNAME = "Hostname"
+    ASN = "ASN"
+    ORGANIZATION = "Organization"
     SOCIAL_PROFILE = "Social Profile"
     EVIDENCE = "Evidence"
     INVESTIGATION = "Investigation"
@@ -16,6 +24,10 @@ class EntityType(StrEnum):
 class RelationshipType(StrEnum):
     LINKED_TO = "linked_to"
     OBSERVED_IN = "observed_in"
+    USES_DOMAIN = "uses_domain"
+    RESOLVES_TO = "resolves_to"
+    ROUTED_BY = "routed_by"
+    REGISTERED_TO = "registered_to"
 
 
 class VerificationStatus(StrEnum):
@@ -144,3 +156,63 @@ class UsernameInvestigationRequest(BaseModel):
         if not normalized or any(character not in allowed for character in normalized):
             raise ValueError("username may only contain letters, numbers, dot, underscore, or hyphen")
         return normalized
+
+
+class DomainInvestigationRequest(BaseModel):
+    domain: str = Field(min_length=1, max_length=253)
+
+    @field_validator("domain")
+    @classmethod
+    def validate_domain(cls, value: str) -> str:
+        normalized = value.strip().lower().rstrip(".")
+        if "://" in normalized:
+            parsed = urlparse(normalized)
+            normalized = parsed.hostname or ""
+        labels = normalized.split(".")
+        if len(labels) < 2:
+            raise ValueError("domain must include at least one dot")
+        for label in labels:
+            if not label or len(label) > 63:
+                raise ValueError("domain labels must be between 1 and 63 characters")
+            if label.startswith("-") or label.endswith("-"):
+                raise ValueError("domain labels may not start or end with hyphen")
+            if any(character not in "abcdefghijklmnopqrstuvwxyz0123456789-" for character in label):
+                raise ValueError("domain may only contain letters, numbers, dots, and hyphens")
+        return normalized
+
+
+class EmailInvestigationRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized.count("@") != 1:
+            raise ValueError("email must contain one @ separator")
+        local_part, domain = normalized.split("@", 1)
+        if not local_part or len(local_part) > 64:
+            raise ValueError("email local part must be between 1 and 64 characters")
+        DomainInvestigationRequest(domain=domain)
+        allowed = set("abcdefghijklmnopqrstuvwxyz0123456789.!#$%&'*+/=?^_`{|}~-")
+        if any(character not in allowed for character in local_part):
+            raise ValueError("email local part contains unsupported characters")
+        if local_part.startswith(".") or local_part.endswith(".") or ".." in local_part:
+            raise ValueError("email local part has invalid dot placement")
+        return normalized
+
+
+class IPInvestigationRequest(BaseModel):
+    ip: str = Field(min_length=3, max_length=45)
+
+    @field_validator("ip")
+    @classmethod
+    def validate_ip(cls, value: str) -> str:
+        normalized = value.strip()
+        try:
+            parsed = ip_address(normalized)
+        except ValueError as exc:
+            raise ValueError("ip must be a valid IPv4 or IPv6 address") from exc
+        if parsed.is_private or parsed.is_loopback or parsed.is_link_local or parsed.is_multicast or parsed.is_unspecified:
+            raise ValueError("ip must be a public IPv4 or IPv6 address")
+        return str(parsed)

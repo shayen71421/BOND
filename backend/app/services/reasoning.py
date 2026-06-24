@@ -17,16 +17,16 @@ class ReasoningEngine:
 
     def _local_reasoning(self, evidence: list[Evidence]) -> ReasoningResult:
         observed = [item for item in evidence if item.verification_status == VerificationStatus.OBSERVED]
-        observations = [item.summary for item in observed] or ["No public profile was confirmed from the checked sources."]
+        observations = [item.summary for item in observed] or ["No public signal was confirmed from the checked sources."]
         next_actions = [
             "Inspect observed public profiles manually for self-declared links, repositories, biographies, and contact metadata.",
             "Compare aliases, profile creation dates, and repeated URLs before merging identities.",
         ]
         hypotheses = []
         if observed:
-            hypotheses.append("The username may be reused across multiple public platforms.")
+            hypotheses.append("The subject has at least one public-source signal that may support further analyst review.")
         else:
-            hypotheses.append("The username may be unused, private, changed, or present on sources not checked in Phase 1.")
+            hypotheses.append("The subject may be absent from checked sources, unavailable, or present on sources not checked yet.")
 
         return ReasoningResult(
             provider="local",
@@ -81,4 +81,4 @@ class ReasoningEngine:
             return "Medium confidence: multiple public signals were observed, but identity correlation still requires analyst verification."
         if observed_count:
             return "Low to medium confidence: at least one public signal was observed, but corroboration is limited."
-        return "Low confidence: no checked public source confirmed the username."
+        return "Low confidence: no checked public source confirmed the subject."

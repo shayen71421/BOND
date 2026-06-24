@@ -2,7 +2,7 @@
 
 Behavioral OSINT and network discovery platform.
 
-This repository is being built phase by phase. Phase 2 adds PostgreSQL persistence and migrations to the safe, public-source username investigation backend.
+This repository is being built phase by phase. Phase 3 adds public-source domain, email, and IP intelligence to the persisted investigation backend.
 
 ## Phase 1 Scope
 
@@ -20,7 +20,14 @@ This repository is being built phase by phase. Phase 2 adds PostgreSQL persisten
 - Retrieval endpoints for saved investigations.
 - Paginated investigation listing.
 
-Out of scope for Phase 2:
+## Phase 3 Scope
+
+- Domain investigation using public DNS address lookups and RDAP domain metadata.
+- Email investigation using address/domain parsing plus domain intelligence.
+- IP investigation using public reverse DNS and RDAP IP metadata.
+- Provenance-backed entities and relationships for domains, emails, IPs, hostnames, ASNs, and organizations.
+
+Out of scope:
 
 - Frontend UI.
 - PDF export.
@@ -54,6 +61,9 @@ Production AI reasoning must use Groq only.
 
 - `GET /health`
 - `POST /api/v1/investigations/username`
+- `POST /api/v1/investigations/domain`
+- `POST /api/v1/investigations/email`
+- `POST /api/v1/investigations/ip`
 - `GET /api/v1/investigations`
 - `GET /api/v1/investigations/{investigation_id}`
 

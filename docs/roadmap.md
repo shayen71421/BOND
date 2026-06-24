@@ -21,8 +21,6 @@ BOND AI is built phase by phase. Each phase should be functional, tested, and co
 - Saved investigation list and detail endpoints.
 - Repository tests and API tests.
 
-## Remaining Phases
-
 ### Phase 3: Domain, Email, and IP Intelligence
 
 - Add domain investigation endpoint.
@@ -33,12 +31,7 @@ BOND AI is built phase by phase. Each phase should be functional, tested, and co
 - Extend entity and relationship types where needed.
 - Add collector-level unit tests and API tests.
 
-Exit criteria:
-
-- `POST /api/v1/investigations/domain`
-- `POST /api/v1/investigations/email`
-- `POST /api/v1/investigations/ip`
-- All outputs include evidence, relationships, timeline, graph, reasoning, and report sections.
+## Remaining Phases
 
 ### Phase 4: Correlation Engine
 

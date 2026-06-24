@@ -1,6 +1,6 @@
 # Architecture
 
-## Phase 2
+## Phase 3
 
 ```text
 Client
@@ -15,6 +15,11 @@ FastAPI /api/v1
         +-- PublicProfileCollector
         |     +-- public profile URL checks only
         |
+        +-- PublicInternetCollector
+        |     +-- public DNS address lookups
+        |     +-- public reverse DNS lookups
+        |     +-- public RDAP domain and IP metadata
+        |
         +-- ReasoningEngine
         |     +-- Groq API when GROQ_API_KEY is present
         |     +-- deterministic local fallback for development/tests
@@ -27,7 +32,7 @@ FastAPI /api/v1
 ## Data Flow
 
 ```text
-Subject input
+Username, domain, email, or IP input
   -> validated request
   -> public-source collection
   -> evidence records

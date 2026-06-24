@@ -22,8 +22,54 @@ class FakeCollector:
         ]
 
 
+class FakeInternetCollector:
+    async def investigate_domain(self, domain: str) -> list[Evidence]:
+        return [
+            Evidence(
+                source="DNS",
+                discovery_method="public DNS address lookup",
+                confidence=Confidence.HIGH,
+                verification_status=VerificationStatus.OBSERVED,
+                summary=f"Domain '{domain}' resolved to 1 public address record(s).",
+                raw={"domain": domain, "records": [{"record_type": "A", "value": "93.184.216.34"}]},
+            )
+        ]
+
+    async def investigate_email(self, email: str) -> list[Evidence]:
+        domain = email.rsplit("@", 1)[1]
+        domain_evidence = await self.investigate_domain(domain)
+        return [
+            Evidence(
+                source="Email Address",
+                discovery_method="email domain extraction",
+                confidence=Confidence.HIGH,
+                verification_status=VerificationStatus.OBSERVED,
+                summary=f"Email address '{email}' uses domain '{domain}'.",
+                raw={"email": email, "domain": domain},
+            ),
+            *domain_evidence,
+        ]
+
+    async def investigate_ip(self, ip: str) -> list[Evidence]:
+        return [
+            Evidence(
+                source="RDAP IP",
+                source_url=f"https://rdap.org/ip/{ip}",
+                discovery_method="public RDAP IP lookup",
+                confidence=Confidence.MEDIUM,
+                verification_status=VerificationStatus.OBSERVED,
+                summary=f"Public RDAP metadata was observed for IP address '{ip}'.",
+                raw={"ip": ip, "asn": 15133, "name": "EDGECAST"},
+            )
+        ]
+
+
 async def override_service() -> InvestigationService:
-    return InvestigationService(settings=Settings(groq_api_key=None), collector=FakeCollector())
+    return InvestigationService(
+        settings=Settings(groq_api_key=None),
+        collector=FakeCollector(),
+        internet_collector=FakeInternetCollector(),
+    )
 
 
 class FakeReadService:
@@ -33,6 +79,30 @@ class FakeReadService:
     async def investigate_username(self, username: str) -> InvestigationResult:
         service = InvestigationService(settings=Settings(groq_api_key=None), collector=FakeCollector())
         self.result = await service.investigate_username(username)
+        return self.result
+
+    async def investigate_domain(self, domain: str) -> InvestigationResult:
+        service = InvestigationService(
+            settings=Settings(groq_api_key=None),
+            internet_collector=FakeInternetCollector(),
+        )
+        self.result = await service.investigate_domain(domain)
+        return self.result
+
+    async def investigate_email(self, email: str) -> InvestigationResult:
+        service = InvestigationService(
+            settings=Settings(groq_api_key=None),
+            internet_collector=FakeInternetCollector(),
+        )
+        self.result = await service.investigate_email(email)
+        return self.result
+
+    async def investigate_ip(self, ip: str) -> InvestigationResult:
+        service = InvestigationService(
+            settings=Settings(groq_api_key=None),
+            internet_collector=FakeInternetCollector(),
+        )
+        self.result = await service.investigate_ip(ip)
         return self.result
 
     def list_investigations(self, limit: int, offset: int) -> list[InvestigationSummary]:
@@ -84,6 +154,38 @@ async def test_username_api_rejects_invalid_username() -> None:
         response = await client.post("/api/v1/investigations/username", json={"username": "bad user"})
 
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_phase_3_investigation_endpoints_return_structured_results() -> None:
+    app.dependency_overrides[get_investigation_service] = override_service
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        domain = await client.post("/api/v1/investigations/domain", json={"domain": "example.com"})
+        email = await client.post("/api/v1/investigations/email", json={"email": "analyst@example.com"})
+        ip = await client.post("/api/v1/investigations/ip", json={"ip": "8.8.8.8"})
+    app.dependency_overrides.clear()
+
+    assert domain.status_code == 200
+    assert domain.json()["subject_type"] == "Domain"
+    assert domain.json()["graph"]["edges"][0]["label"] == "resolves_to"
+    assert email.status_code == 200
+    assert email.json()["subject_type"] == "Email"
+    assert email.json()["graph"]["edges"][0]["label"] == "uses_domain"
+    assert ip.status_code == 200
+    assert ip.json()["subject_type"] == "IP Address"
+    assert ip.json()["graph"]["edges"][0]["label"] == "routed_by"
+
+
+@pytest.mark.asyncio
+async def test_phase_3_endpoints_reject_invalid_inputs() -> None:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        domain = await client.post("/api/v1/investigations/domain", json={"domain": "localhost"})
+        email = await client.post("/api/v1/investigations/email", json={"email": "bad email"})
+        ip = await client.post("/api/v1/investigations/ip", json={"ip": "127.0.0.1"})
+
+    assert domain.status_code == 422
+    assert email.status_code == 422
+    assert ip.status_code == 422
 
 
 @pytest.mark.asyncio
